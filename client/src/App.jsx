@@ -10,6 +10,9 @@ import {
   Play,
   Pause,
   Music,
+  Send,
+  CheckCircle2,
+  AlertCircle,
 } from 'lucide-react';
 
 // Edit teks, tanggal/label, dan path foto momen kalian di sini
@@ -17,8 +20,8 @@ const STORY_SLIDES = [
   {
     id: 1,
     tag: 'Bagian 01 • Pembuka',
-    title: 'Hai sayangku, lagi sibuk banget yah?',
-    text: 'Kalau halaman ini terbuka, berarti sayang masih ingat tanggal lahir sayang sendiri hehehe. Coba nyalakan musiknya di pojok kanan atas dulu biar lebih santai bacanya sayangku.',
+    title: 'Yeayy, lolos semua sayangku! 💝',
+    text: 'Senang banget sayang masih ingat detail-detail kecil tentang kita, apalagi jawaban jujurnya tadi. Duduk nyaman dulu ya, jangan lupa nyalakan musiknya di pojok kanan atas sebelum lanjut baca. Aku mau cerita sedikit tentang kita, tentang jarak yang memisahkan kita sekarang, tapi nggak akan pernah bisa memisahkan rasa sayangku sama kamu.',
     image: '/assets/foto1.png',
     caption: 'Salah satu momen favorit kita',
     bgColor: '#FFFFFF',
@@ -49,7 +52,7 @@ const STORY_SLIDES = [
     tag: 'Bagian 04 • Penutup',
     title: 'Jaga kesehatan ya di sana sayangku cintaku.',
     text: 'Jangan telat makan, istirahat yang cukup kalau capek dan selalu ingat kalau di sini ada satu orang yang diam-diam sering mendoakan hal-hal baik untukmu.',
-    image: null, // Slide terakhir fokus ke teks penutup
+    image: null,
     caption: '',
     bgColor: '#FFD166',
     accent: '#FFFFFF',
@@ -57,11 +60,72 @@ const STORY_SLIDES = [
   },
 ];
 
+// Bank 4 soal pilihan ganda
+const QUIZ_BANK = [
+  {
+    id: 'q1',
+    question: 'Dimanakah tempat kita pertama kali bertemu dan melakukan first date?',
+    options: ['Jokopi', 'Magurame', 'Nasi Kulit Mak Igun', 'Bebek Carok'],
+    answer: 'Nasi Kulit Mak Igun',
+  },
+  {
+    id: 'q2',
+    question: 'Pujian apa yang dilontarkan mas ke sayang ketika kita memesan makanan?',
+    options: [
+      'Kamu cocok pakai baju ini',
+      'Wangi banget hari ini',
+      'Kamu Cantik',
+      'Kamu Mantep',
+    ],
+    answer: 'Kamu Cantik',
+  },
+  {
+    id: 'q3',
+    question: 'Panggilan apa yang kita sepakati bersama ke sesama pasangan?',
+    options: ['Sayang', 'Seng', 'Baby', 'Honey'],
+    answer: 'Sayang',
+  },
+  {
+    id: 'q4',
+    question: 'Kita mempunyai impian bersama, setelah memang bismillah kita bisa menikah tempat mana kita tuju?',
+    options: ['Vietnam', 'Bali', 'Malang', 'Mekkah'],
+    answer: 'Mekkah',
+  },
+];
+
+const ESSAY_QUESTION =
+  'Apa kesan sayangku kepada mas yang ingin kamu utarakan dalam hati paling jujur ketika mas ada disampingmu?';
+
+// Fungsi Fisher-Yates untuk mengacak array
+function shuffleArray(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function buildRandomizedQuiz() {
+  return shuffleArray(QUIZ_BANK).map((q) => ({
+    ...q,
+    options: shuffleArray(q.options),
+  }));
+}
+
 export default function App() {
-  const [stage, setStage] = useState('splash'); // 'splash' | 'pin' | 'letter'
+  const [stage, setStage] = useState('splash'); // 'splash' | 'pin' | 'quiz' | 'letter'
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
   const [shake, setShake] = useState(false);
+
+  // State untuk Quiz
+  const [quizItems, setQuizItems] = useState([]);
+  const [quizStep, setQuizStep] = useState(0); // 0..3 = pilihan ganda, 4 = essay input
+  const [popup, setPopup] = useState(null); // { type: 'success' | 'error', text: string }
+  const [essayText, setEssayText] = useState('');
+  const [sending, setSending] = useState(false);
+  const [essayError, setEssayError] = useState('');
 
   // State untuk slide cerita & arah animasi
   const [slideIndex, setSlideIndex] = useState(0);
@@ -90,7 +154,6 @@ export default function App() {
         .play()
         .then(() => setIsPlaying(true))
         .catch(() => {
-          // Jika file music.mp3 belum ada
           setIsPlaying(false);
         });
     }
@@ -108,8 +171,13 @@ export default function App() {
 
       if (res.ok && data.success) {
         setError('');
-        setSlideIndex(0);
-        setStage('letter');
+        // Acak soal & pilihan jawaban setiap kali masuk ke quiz
+        setQuizItems(buildRandomizedQuiz());
+        setQuizStep(0);
+        setEssayText('');
+        setEssayError('');
+        setStage('quiz');
+
         // Coba putar musik otomatis saat PIN berhasil dibuka
         if (audioRef.current) {
           audioRef.current.volume = 0.45;
@@ -151,6 +219,56 @@ export default function App() {
     setError('');
   };
 
+  // Handler pilihan ganda di Quiz
+  const handleSelectOption = (option) => {
+    if (popup) return; // cegah klik dobel saat popup tampil
+    const currentQ = quizItems[quizStep];
+    if (option === currentQ.answer) {
+      setPopup({ type: 'success', text: 'Yeayy benar!' });
+    } else {
+      setPopup({ type: 'error', text: 'Huhuhu jawab yang bener' });
+    }
+  };
+
+  const closePopup = () => {
+    if (popup?.type === 'success') {
+      setQuizStep((prev) => prev + 1);
+    }
+    setPopup(null);
+  };
+
+  // Kirim jawaban soal ke-5 ke backend (Discord Webhook)
+  const handleSubmitEssay = async (e) => {
+    e.preventDefault();
+    if (!essayText.trim()) {
+      setEssayError('Tulis sedikit perasaanmu dulu ya sayang...');
+      return;
+    }
+
+    setSending(true);
+    setEssayError('');
+
+    try {
+      const res = await fetch('/api/submit-message', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: essayText.trim() }),
+      });
+
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setSlideIndex(0);
+        setStage('letter');
+      } else {
+        setEssayError(data.message || 'Gagal mengirim pesan, coba lagi ya.');
+      }
+    } catch {
+      setEssayError('Koneksi ke server bermasalah, coba lagi ya.');
+    } finally {
+      setSending(false);
+    }
+  };
+
   const nextSlide = () => {
     if (slideIndex < STORY_SLIDES.length - 1) {
       setDirection(1);
@@ -165,7 +283,7 @@ export default function App() {
     }
   };
 
-  // Support keyboard untuk PIN maupun navigasi panah kiri/kanan di halaman surat
+  // Support keyboard untuk PIN & navigasi panah kiri/kanan di halaman surat
   useEffect(() => {
     const onKeyDown = (e) => {
       if (stage === 'pin') {
@@ -180,7 +298,6 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [stage, pin, slideIndex]);
 
-  // Variasi animasi geser antar slide
   const slideVariants = {
     enter: (dir) => ({
       x: dir > 0 ? 80 : -80,
@@ -202,11 +319,56 @@ export default function App() {
   };
 
   const currentSlide = STORY_SLIDES[slideIndex];
+  const optionLabels = ['A', 'B', 'C', 'D'];
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 md:p-8 overflow-x-hidden relative">
       {/* Elemen Audio tersembunyi */}
       <audio ref={audioRef} src="/assets/music.mp3" loop preload="auto" />
+
+      {/* POPUP HASIL JAWABAN QUIZ */}
+      <AnimatePresence>
+        {popup && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          >
+            <motion.div
+              initial={{ scale: 0.85, rotate: -2 }}
+              animate={{ scale: 1, rotate: 0 }}
+              exit={{ scale: 0.85, opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 260, damping: 18 }}
+              className={`neo-card max-w-xs w-full p-6 text-center ${
+                popup.type === 'success' ? 'bg-[#FFD166] text-[#141414]' : 'bg-white text-[#D90429]'
+              }`}
+            >
+              <div className="flex justify-center mb-3">
+                {popup.type === 'success' ? (
+                  <CheckCircle2 size={44} strokeWidth={2.5} />
+                ) : (
+                  <AlertCircle size={44} strokeWidth={2.5} />
+                )}
+              </div>
+              <h3 className="font-display text-2xl font-bold mb-2">
+                {popup.text}
+              </h3>
+              <p className="text-sm font-medium mb-5">
+                {popup.type === 'success'
+                  ? 'Mantap sayangku, masih ingat ternyata!'
+                  : 'Coba pilih jawaban yang bener ya biar bisa lanjut.'}
+              </p>
+              <button
+                onClick={closePopup}
+                className="neo-btn bg-white text-[#141414] px-6 py-2 font-display font-bold text-sm cursor-pointer w-full"
+              >
+                {popup.type === 'success' ? 'Lanjut' : 'Coba Lagi'}
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <AnimatePresence mode="wait">
         {/* 1. SPLASH SCREEN */}
@@ -331,7 +493,111 @@ export default function App() {
           </motion.div>
         )}
 
-        {/* 3. HALAMAN UTAMA (STORY SLIDES + FOTO + MUSIK ORCHESTRA) */}
+        {/* 3. HALAMAN QUIZ (4 PILIHAN GANDA ACAK + 1 ESSAY KE DISCORD) */}
+        {stage === 'quiz' && (
+          <motion.div
+            key="quiz"
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            className="w-full max-w-lg"
+          >
+            {/* Progress Bar 5 Soal */}
+            <div className="flex items-center justify-between mb-3">
+              <span className="bg-[#A8DADC] px-3 py-1 border-2 border-[#141414] font-display font-bold text-xs uppercase tracking-wider">
+                Verifikasi Kenangan
+              </span>
+              <span className="font-display font-bold text-sm">
+                Soal {quizStep + 1} / 5
+              </span>
+            </div>
+
+            <div className="flex gap-2 mb-5">
+              {[0, 1, 2, 3, 4].map((idx) => (
+                <div
+                  key={idx}
+                  className={`h-2.5 flex-1 border-2 border-[#141414] ${
+                    idx <= quizStep ? 'bg-[#141414]' : 'bg-white'
+                  }`}
+                />
+              ))}
+            </div>
+
+            <AnimatePresence mode="wait">
+              {quizStep < quizItems.length ? (
+                <motion.div
+                  key={quizItems[quizStep].id}
+                  initial={{ x: 40, opacity: 0 }}
+                  animate={{ x: 0, opacity: 1 }}
+                  exit={{ x: -40, opacity: 0 }}
+                  transition={{ type: 'spring', stiffness: 180, damping: 20 }}
+                  className="neo-card p-6 md:p-8 bg-white"
+                >
+                  <h2 className="font-display text-2xl font-bold leading-snug mb-6">
+                    {quizItems[quizStep].question}
+                  </h2>
+
+                  <div className="space-y-3">
+                    {quizItems[quizStep].options.map((opt, idx) => (
+                      <button
+                        key={opt}
+                        onClick={() => handleSelectOption(opt)}
+                        className="neo-btn w-full bg-[#FFFDF7] hover:bg-[#FFD166] px-4 py-3.5 text-left font-medium flex items-center gap-3 cursor-pointer"
+                      >
+                        <span className="w-7 h-7 flex items-center justify-center border-2 border-[#141414] bg-white font-display font-bold text-xs shrink-0">
+                          {optionLabels[idx]}
+                        </span>
+                        <span className="text-sm md:text-base">{opt}</span>
+                      </button>
+                    ))}
+                  </div>
+                </motion.div>
+              ) : (
+                <motion.form
+                  key="essay-step"
+                  onSubmit={handleSubmitEssay}
+                  initial={{ x: 40, opacity: 0 }}
+                  animate={{ x: 0, opacity: 1 }}
+                  exit={{ x: -40, opacity: 0 }}
+                  transition={{ type: 'spring', stiffness: 180, damping: 20 }}
+                  className="neo-card p-6 md:p-8 bg-[#FFD166]"
+                >
+                  <span className="inline-block bg-white px-3 py-1 border-2 border-[#141414] text-xs font-bold uppercase tracking-wider mb-4">
+                    Pertanyaan Terakhir
+                  </span>
+                  <h2 className="font-display text-2xl font-bold leading-snug mb-4">
+                    {ESSAY_QUESTION}
+                  </h2>
+                  <textarea
+                    rows={4}
+                    value={essayText}
+                    onChange={(e) => {
+                      setEssayText(e.target.value);
+                      setEssayError('');
+                    }}
+                    placeholder="Tulis jujur dari hati ya sayangku..."
+                    className="w-full bg-white border-3 border-[#141414] p-3.5 text-sm md:text-base font-medium focus:outline-none shadow-[4px_4px_0px_#141414] resize-none"
+                  />
+                  {essayError && (
+                    <p className="text-xs font-bold text-[#D90429] mt-2">
+                      {essayError}
+                    </p>
+                  )}
+                  <button
+                    type="submit"
+                    disabled={sending}
+                    className="neo-btn mt-5 w-full bg-[#141414] text-white hover:bg-[#FF6B6B] py-3 font-display font-bold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                  >
+                    <Send size={17} />
+                    {sending ? 'Mengirim...' : 'Kirim & Buka Surat'}
+                  </button>
+                </motion.form>
+              )}
+            </AnimatePresence>
+          </motion.div>
+        )}
+
+        {/* 4. HALAMAN UTAMA (STORY SLIDES + FOTO + MUSIK ORCHESTRA) */}
         {stage === 'letter' && (
           <motion.main
             key="letter"
@@ -346,7 +612,6 @@ export default function App() {
               </span>
 
               <div className="flex items-center gap-2.5">
-                {/* Tombol Play/Pause Musik Orchestra */}
                 <button
                   onClick={toggleMusic}
                   className={`neo-btn px-3.5 py-1.5 text-sm font-bold flex items-center gap-2 cursor-pointer ${
@@ -370,7 +635,7 @@ export default function App() {
                             className="w-1 bg-[#141414] block"
                           />
                         ))}
-                      </span> 
+                      </span>
                     </>
                   ) : (
                     <>
@@ -413,7 +678,7 @@ export default function App() {
               ))}
             </div>
 
-            {/* Area Kartu Cerita (AnimatePresence untuk transisi Next/Back) */}
+            {/* Area Kartu Cerita */}
             <div className="relative min-h-[420px]">
               <AnimatePresence mode="wait" custom={direction}>
                 <motion.div
@@ -426,7 +691,6 @@ export default function App() {
                   style={{ backgroundColor: currentSlide.bgColor }}
                   className="neo-card p-6 md:p-8 flex flex-col gap-6"
                 >
-                  {/* Tag Slide */}
                   <div className="flex items-center justify-between border-b-3 border-[#141414] pb-3">
                     <span
                       style={{ backgroundColor: currentSlide.accent }}
@@ -439,7 +703,6 @@ export default function App() {
                     </span>
                   </div>
 
-                  {/* Layout Konten + Foto Momen */}
                   <div
                     className={`grid gap-6 items-center ${
                       currentSlide.image ? 'md:grid-cols-2' : 'grid-cols-1'
@@ -465,7 +728,6 @@ export default function App() {
                       )}
                     </div>
 
-                    {/* Frame Foto Momen Ala Polaroid Neobrutalism */}
                     {currentSlide.image && (
                       <motion.div
                         whileHover={{ rotate: 0, scale: 1.03 }}
