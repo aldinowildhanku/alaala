@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Space Grotesk", sans-serif;
+  --font-sans: "Plus Jakarta Sans", sans-serif;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: #FFFDF7;
+  color: #141414;
+  background-image: radial-gradient(#14141418 1px, transparent 1px);
+  background-size: 24px 24px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Neobrutalism Utility Classes */
+.neo-card {
+  background-color: #FFFFFF;
+  border: 3px solid #141414;
+  box-shadow: 6px 6px 0px #141414;
+}
+
+.neo-btn {
+  border: 3px solid #141414;
+  box-shadow: 4px 4px 0px #141414;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.neo-btn:active {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0px #141414;
+}
