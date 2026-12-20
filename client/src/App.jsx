@@ -51,7 +51,7 @@ const STORY_SLIDES = [
     id: 4,
     tag: 'Bagian 04 • Penutup',
     title: 'Jaga kesehatan ya di sana sayangku cintaku.',
-    text: 'Jangan telat makan, istirahat yang cukup kalau capek dan selalu ingat kalau di sini ada satu orang yang diam-diam sering mendoakan hal-hal baik untukmu.',
+    text: 'Jangan telat makan, istirahat yang cukup, kalau capek cerita ke mas yah mas selalu ada untuk sayang dan selalu ingat kalau di sini ada satu orang yang diam-diam sering mendoakan hal-hal baik untukmu.',
     image: null,
     caption: '',
     bgColor: '#FFD166',
