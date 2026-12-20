@@ -64,13 +64,13 @@ const STORY_SLIDES = [
 const QUIZ_BANK = [
   {
     id: 'q1',
-    question: 'Dimanakah tempat kita pertama kali bertemu dan melakukan first date?',
+    question: 'Dimana tempat kita pertama kali bertemu dan melakukan first date?',
     options: ['Jokopi', 'Magurame', 'Nasi Kulit Mak Igun', 'Bebek Carok'],
     answer: 'Nasi Kulit Mak Igun',
   },
   {
     id: 'q2',
-    question: 'Pujian apa yang dilontarkan mas ke sayang ketika kita memesan makanan?',
+    question: 'Pujian apa yang mas kasih ketika awal kita bertemu?',
     options: [
       'Kamu cocok pakai baju ini',
       'Wangi banget hari ini',
@@ -81,20 +81,20 @@ const QUIZ_BANK = [
   },
   {
     id: 'q3',
-    question: 'Panggilan apa yang kita sepakati bersama ke sesama pasangan?',
+    question: 'Panggilan apa yang kita sepakati sama-sama untuk ke pasangan?',
     options: ['Sayang', 'Seng', 'Baby', 'Honey'],
     answer: 'Sayang',
   },
   {
     id: 'q4',
-    question: 'Kita mempunyai impian bersama, setelah memang bismillah kita bisa menikah tempat mana kita tuju?',
+    question: 'Kita mempunyai impian bersama, setelah menikah (bismillah atas izin Allah) tempat mana yang kita ingin kunjungi?',
     options: ['Vietnam', 'Bali', 'Malang', 'Mekkah'],
     answer: 'Mekkah',
   },
 ];
 
 const ESSAY_QUESTION =
-  'Apa kesan sayangku kepada mas yang ingin kamu utarakan dalam hati paling jujur ketika mas ada disampingmu?';
+  'Apa kesan sayangku kepada mas yang ingin sayang utarakan dalam hati paling jujur ketika nanti kita bertemu?';
 
 // Fungsi Fisher-Yates untuk mengacak array
 function shuffleArray(arr) {
